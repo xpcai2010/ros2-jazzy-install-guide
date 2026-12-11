@@ -129,6 +129,50 @@ rosdep update
 | `do-release-upgrade` says "reboot required" | Run `sudo reboot`, then retry |
 | `ros2: command not found` | Run `source /opt/ros/jazzy/setup.bash` or open a new terminal |
 | GPG key errors during `apt update` | Re-download the key (Step 2) |
+| `rqt_graph` blank / GUI tools not rendering | See [Conda + ROS 2 Conflict](#conda--ros-2-conflict) and [Wayland Display Issues](#wayland-display-issues) below |
+
+### Conda + ROS 2 Conflict
+
+If you have Conda (Anaconda/Miniconda) installed, it will override the system Python that ROS 2 depends on. This causes ROS 2 GUI tools like `rqt_graph` to fail silently — the window opens but nothing renders.
+
+**Root cause:** ROS 2 apt packages (including `python3-pydot`, which `rqt_graph` needs) install into the system Python's site-packages at `/usr/lib/python3/dist-packages`. When Conda is active, ROS 2 tools use Conda's Python instead, which doesn't have those packages.
+
+**Solution:** Deactivate Conda before using ROS 2:
+
+```bash
+conda deactivate
+source /opt/ros/jazzy/setup.bash
+```
+
+**Recommended:** Add a helper function to your `~/.bashrc` so you can switch easily:
+
+```bash
+ros2_env() {
+    conda deactivate 2>/dev/null
+    source /opt/ros/jazzy/setup.bash
+    export QT_QPA_PLATFORM=xcb
+    echo "ROS 2 Jazzy environment ready"
+}
+```
+
+Then type `ros2_env` in any terminal to activate the ROS 2 environment cleanly.
+
+### Wayland Display Issues
+
+Ubuntu 24.04 uses Wayland by default. ROS 2 Qt-based tools (rqt_graph, RViz) may show EGL/Mesa errors:
+
+```
+libEGL warning: failed to get driver name for fd -1
+MESA: error: ZINK: failed to choose pdev
+```
+
+**Solution:** Force Qt to use X11 instead of Wayland:
+
+```bash
+export QT_QPA_PLATFORM=xcb
+```
+
+This is already included in the `ros2_env` helper function above.
 
 ## References
 
